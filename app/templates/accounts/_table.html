@@ -1,0 +1,103 @@
+{% set account_video_counts = account_video_counts if account_video_counts is defined else {} %}
+
+<div class="section-head">
+  <div>
+    <p class="section-kicker">Accounts</p>
+    <h2>监测中的账号</h2>
+    <p>列表先回答三个问题：这个账号是谁、最近有没有抓到内容、它当前的默认规则够不够合适。</p>
+  </div>
+</div>
+
+{% if accounts %}
+  <div class="account-card-list">
+    {% for account in accounts %}
+      <article class="account-card">
+        <div class="account-card-main">
+          <div class="account-card-head">
+            <div>
+              <div class="account-card-title">
+                <h3>{{ account.title }}</h3>
+                <span class="status {{ 'enabled' if account.enabled else 'disabled' }}">
+                  {{ "启用中" if account.enabled else "已停用" }}
+                </span>
+              </div>
+              <p class="account-meta">
+                {% if account.handle %}
+                  <span>{{ account.handle }}</span>
+                {% endif %}
+                {% if account.url %}
+                  <span class="url-cell">
+                    <a href="{{ account.url }}" target="_blank" rel="noreferrer">{{ account.url }}</a>
+                  </span>
+                {% endif %}
+                <span>主题：{{ account.topic or "未分类" }}</span>
+              </p>
+            </div>
+
+            <div class="account-card-stats">
+              <div>
+                <span>来源视频</span>
+                <strong>{{ account_video_counts.get(account.id, 0) }}</strong>
+              </div>
+              <div>
+                <span>最近抓取</span>
+                <strong>{{ account.last_fetched_at or "尚未抓取" }}</strong>
+              </div>
+            </div>
+          </div>
+
+          <div class="account-rule-summary">
+            <span class="summary-chip">最近 {{ account.recent_days if account.recent_days is not none else account_rule_defaults.recent_days }} 天</span>
+            <span class="summary-chip">播放 ≥ {{ account.min_views if account.min_views is not none else account_rule_defaults.min_views }}</span>
+            <span class="summary-chip">
+              {{ "只看 Shorts" if (account.shorts_only is sameas true) or (account.shorts_only is none and account_rule_defaults.shorts_only) else "不限 Shorts" }}
+            </span>
+            <span class="summary-chip">
+              置信度 {{ account.short_confidence_threshold or account_rule_defaults.short_confidence_threshold }}
+            </span>
+          </div>
+
+          <p class="account-notes">{{ account.notes or "还没有备注，可以在这里记录为什么要监测这个账号。" }}</p>
+        </div>
+
+        <div class="account-card-actions">
+          <a href="/accounts/{{ account.id }}" class="button-link secondary">查看详情</a>
+          <button
+            type="button"
+            class="secondary"
+            hx-get="/accounts/{{ account.id }}/edit"
+            hx-target="#accounts-panel"
+            hx-swap="outerHTML"
+          >
+            编辑
+          </button>
+
+          <form
+            method="post"
+            action="/accounts/{{ account.id }}/toggle"
+            hx-post="/accounts/{{ account.id }}/toggle"
+            hx-target="#accounts-panel"
+            hx-swap="outerHTML"
+          >
+            <button type="submit" class="secondary">{{ "停用" if account.enabled else "启用" }}</button>
+          </form>
+
+          <form
+            method="post"
+            action="/accounts/{{ account.id }}/delete"
+            hx-post="/accounts/{{ account.id }}/delete"
+            hx-target="#accounts-panel"
+            hx-swap="outerHTML"
+          >
+            <button type="submit" class="danger">删除</button>
+          </form>
+        </div>
+      </article>
+    {% endfor %}
+  </div>
+{% else %}
+  <div class="empty-state empty-state--wide">
+    <h2>还没有对标账号</h2>
+    <p>先新增几个你想长期盯的账号，后面抓取、自动监测和账号详情页都会围绕这些账号展开。</p>
+  </div>
+{% endif %}

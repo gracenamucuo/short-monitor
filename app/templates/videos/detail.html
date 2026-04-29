@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+
+{% block content %}
+  <section class="page-hero page-hero--detail">
+    <div class="hero-copy">
+      <p class="eyebrow">Video Research</p>
+      <h1>单条视频研究页</h1>
+      <p>把这条视频的核心信息、来源线索和当前工作状态放在同一个页面里，便于集中判断它值不值得继续研究。</p>
+    </div>
+    <div class="hero-actions">
+      <a href="/videos" class="button-link secondary">返回视频工作台</a>
+    </div>
+  </section>
+
+  {% include "videos/_detail_content.html" %}
+{% endblock %}

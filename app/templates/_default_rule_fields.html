@@ -1,0 +1,94 @@
+{% set defaults = source_rule_defaults %}
+
+<div class="form-section">
+  <div class="section-heading">
+    <h3>默认抓取规则</h3>
+    <p>这些规则是这个来源的长期默认值。留空或选择“跟随系统默认”时，会回退到系统默认规则。</p>
+  </div>
+
+  <div class="rules-grid">
+    <label>
+      <span>最近 N 天发布</span>
+      <small>留空则跟随系统默认。</small>
+      <input
+        type="number"
+        min="0"
+        name="recent_days"
+        value="{{ source_rule_values.recent_days }}"
+        placeholder="{{ defaults.recent_days }}"
+      >
+    </label>
+
+    <label>
+      <span>最低播放量</span>
+      <small>留空则跟随系统默认。</small>
+      <input
+        type="number"
+        min="0"
+        name="min_views"
+        value="{{ source_rule_values.min_views }}"
+        placeholder="{{ defaults.min_views }}"
+      >
+    </label>
+
+    <label>
+      <span>最低点赞率 %</span>
+      <small>例如 3 表示 3%。</small>
+      <input
+        type="number"
+        min="0"
+        step="0.1"
+        name="min_like_rate"
+        value="{{ source_rule_values.min_like_rate }}"
+        placeholder="{{ '%.2f'|format(defaults.min_like_rate * 100) }}"
+      >
+    </label>
+
+    <label>
+      <span>最低评论率 %</span>
+      <small>例如 0.2 表示 0.2%。</small>
+      <input
+        type="number"
+        min="0"
+        step="0.1"
+        name="min_comment_rate"
+        value="{{ source_rule_values.min_comment_rate }}"
+        placeholder="{{ '%.2f'|format(defaults.min_comment_rate * 100) }}"
+      >
+    </label>
+
+    <label>
+      <span>只保留 Shorts</span>
+      <small>不设置时跟随系统默认。</small>
+      <select name="shorts_only">
+        <option value="default" {{ "selected" if source_rule_values.shorts_only == "" else "" }}>跟随系统默认</option>
+        <option value="true" {{ "selected" if source_rule_values.shorts_only == "true" else "" }}>是</option>
+        <option value="false" {{ "selected" if source_rule_values.shorts_only == "false" else "" }}>否</option>
+      </select>
+    </label>
+
+    <label>
+      <span>Shorts 置信度</span>
+      <small>不设置时跟随系统默认。</small>
+      <select name="short_confidence_threshold">
+        <option value="default" {{ "selected" if source_rule_values.short_confidence_threshold == "" else "" }}>跟随系统默认</option>
+        <option value="all" {{ "selected" if source_rule_values.short_confidence_threshold == "all" else "" }}>all</option>
+        <option value="high" {{ "selected" if source_rule_values.short_confidence_threshold == "high" else "" }}>high</option>
+        <option value="medium" {{ "selected" if source_rule_values.short_confidence_threshold == "medium" else "" }}>medium</option>
+        <option value="low" {{ "selected" if source_rule_values.short_confidence_threshold == "low" else "" }}>low</option>
+      </select>
+    </label>
+
+    <label>
+      <span>最大抓取数量</span>
+      <small>留空则跟随系统默认。</small>
+      <input
+        type="number"
+        min="1"
+        name="max_results"
+        value="{{ source_rule_values.max_results }}"
+        placeholder="{{ defaults.max_results }}"
+      >
+    </label>
+  </div>
+</div>

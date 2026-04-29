@@ -1,0 +1,153 @@
+{% extends "base.html" %}
+
+{% block content %}
+  <section class="page-hero page-hero--videos">
+    <div class="hero-copy">
+      <p class="eyebrow">Videos</p>
+      <h1>候选视频工作台</h1>
+      <p>把来自关键词发现和对标账号监测的视频集中放进一个工作区里，快速判断值不值得研究、要不要继续跟进。</p>
+    </div>
+    <div class="hero-side">
+      <div class="hero-stat-card">
+        <span class="hero-stat-label">当前结果</span>
+        <strong>{{ total }}</strong>
+        <span class="hero-stat-meta">按当前筛选条件命中的视频数量</span>
+      </div>
+    </div>
+  </section>
+
+  <form class="surface compact-filter-bar" method="get" action="/videos">
+    <div class="filter-grid">
+      <label>
+        <span>来源类型</span>
+        <select name="source_type">
+          <option value="" {{ "selected" if filters.source_type == "" else "" }}>全部来源</option>
+          <option value="keyword" {{ "selected" if filters.source_type == "keyword" else "" }}>关键词</option>
+          <option value="account" {{ "selected" if filters.source_type == "account" else "" }}>对标账号</option>
+        </select>
+      </label>
+
+      <label>
+        <span>来源标签</span>
+        <input type="search" name="source_q" value="{{ filters.source_q }}" placeholder="关键词名或账号名">
+      </label>
+
+      <label>
+        <span>Shorts</span>
+        <select name="is_short">
+          <option value="" {{ "selected" if filters.is_short == "" else "" }}>全部</option>
+          <option value="yes" {{ "selected" if filters.is_short == "yes" else "" }}>只看 Shorts</option>
+          <option value="no" {{ "selected" if filters.is_short == "no" else "" }}>只看普通视频</option>
+        </select>
+      </label>
+
+      <label>
+        <span>收藏</span>
+        <select name="favorite">
+          <option value="all" {{ "selected" if filters.favorite == "all" else "" }}>全部</option>
+          <option value="yes" {{ "selected" if filters.favorite == "yes" else "" }}>已收藏</option>
+          <option value="no" {{ "selected" if filters.favorite == "no" else "" }}>未收藏</option>
+        </select>
+      </label>
+
+      <label>
+        <span>状态</span>
+        <select name="status">
+          <option value="all" {{ "selected" if filters.status == "all" else "" }}>全部状态</option>
+          <option value="new" {{ "selected" if filters.status == "new" else "" }}>new</option>
+          <option value="reviewed" {{ "selected" if filters.status == "reviewed" else "" }}>reviewed</option>
+          <option value="ignored" {{ "selected" if filters.status == "ignored" else "" }}>ignored</option>
+          <option value="selected" {{ "selected" if filters.status == "selected" else "" }}>selected</option>
+        </select>
+      </label>
+
+      <label>
+        <span>标题搜索</span>
+        <input type="search" name="q" value="{{ filters.q }}" placeholder="输入标题关键词">
+      </label>
+
+      <label>
+        <span>频道搜索</span>
+        <input type="search" name="channel_q" value="{{ filters.channel_q }}" placeholder="输入频道名">
+      </label>
+
+      <label>
+        <span>最低播放量</span>
+        <input type="number" min="0" name="min_views" value="{{ filters.min_views }}" placeholder="例如 100000">
+      </label>
+
+      <label>
+        <span>最低点赞率 %</span>
+        <input type="number" min="0" step="0.1" name="min_like_rate" value="{{ filters.min_like_rate }}" placeholder="例如 3">
+      </label>
+
+      <label>
+        <span>最近 N 天发布</span>
+        <input type="number" min="0" name="recent_days" value="{{ filters.recent_days }}" placeholder="例如 30">
+      </label>
+
+      <label>
+        <span>排序方式</span>
+        <select name="sort">
+          <option value="recent" {{ "selected" if filters.sort == "recent" else "" }}>最近发现</option>
+          <option value="published" {{ "selected" if filters.sort == "published" else "" }}>最新发布</option>
+          <option value="views" {{ "selected" if filters.sort == "views" else "" }}>播放量最高</option>
+          <option value="hot_score" {{ "selected" if filters.sort == "hot_score" else "" }}>爆款评分最高</option>
+        </select>
+      </label>
+    </div>
+
+    <div class="toolbar-actions">
+      <button type="submit">应用筛选</button>
+      <a class="button-link secondary" href="/videos">重置</a>
+    </div>
+  </form>
+
+  <section class="surface workbench-section">
+    <div class="section-head">
+      <div>
+        <p class="section-kicker">Workspace</p>
+        <h2>候选视频列表</h2>
+        <p>主列表会优先突出缩略图、核心指标、来源和工作状态，方便快速判断这条视频值不值得继续深挖。</p>
+      </div>
+      <div class="result-summary">
+        <strong>{{ total }}</strong>
+        <span>条结果</span>
+      </div>
+    </div>
+
+    {% if items %}
+      <div class="video-feed">
+        {% for item in items %}
+          {% include "videos/_video_item.html" %}
+        {% endfor %}
+      </div>
+
+      <nav class="pagination pagination--workbench" aria-label="Pagination">
+        {% if has_previous %}
+          <a class="button-link secondary" href="{{ previous_url }}">上一页</a>
+        {% else %}
+          <span class="button-link disabled">上一页</span>
+        {% endif %}
+
+        <span>第 {{ page }} / {{ total_pages }} 页</span>
+
+        {% if has_next %}
+          <a class="button-link secondary" href="{{ next_url }}">下一页</a>
+        {% else %}
+          <span class="button-link disabled">下一页</span>
+        {% endif %}
+      </nav>
+    {% else %}
+      <div class="empty-state empty-state--wide">
+        {% if has_filters %}
+          <h2>没有符合当前条件的视频</h2>
+          <p>可以放宽筛选条件，或者先重置回到完整候选库，再继续判断哪些视频值得研究。</p>
+        {% else %}
+          <h2>视频库还是空的</h2>
+          <p>你可以先运行 <code>python scripts/dev_seed_videos.py</code> 生成演示数据，或者去 <a href="/fetch">抓取任务页</a> 直接跑一轮真实抓取。</p>
+        {% endif %}
+      </div>
+    {% endif %}
+  </section>
+{% endblock %}

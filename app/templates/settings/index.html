@@ -1,0 +1,84 @@
+{% extends "base.html" %}
+
+{% block content %}
+  <section class="page-title">
+    <p class="eyebrow">Settings</p>
+    <h1>设置</h1>
+    <p>这里可以看当前运行环境，并配置本地自动定时抓取。</p>
+  </section>
+
+  {% if message %}
+    <p class="notice">{{ message }}</p>
+  {% endif %}
+
+  <section class="settings-layout">
+    <div class="placeholder">
+      <h2>当前环境</h2>
+      <dl class="settings-list">
+        <div>
+          <dt>Debug</dt>
+          <dd>{{ debug }}</dd>
+        </div>
+        <div>
+          <dt>Database path</dt>
+          <dd>{{ database_path }}</dd>
+        </div>
+        <div>
+          <dt>YouTube API Key</dt>
+          <dd>{{ "已配置" if youtube_api_configured else "未配置" }}</dd>
+        </div>
+        <div>
+          <dt>调度器状态</dt>
+          <dd>{{ "已启动" if scheduler_status.started else "未启动" }}</dd>
+        </div>
+      </dl>
+    </div>
+
+    <div class="placeholder">
+      <h2>自动抓取设置</h2>
+      <form class="settings-form" method="post" action="/settings">
+        <label>
+          <span>是否启用自动抓取</span>
+          <select name="auto_fetch_enabled">
+            <option value="true" {{ "selected" if auto_fetch_settings.enabled else "" }}>启用</option>
+            <option value="false" {{ "selected" if not auto_fetch_settings.enabled else "" }}>关闭</option>
+          </select>
+        </label>
+
+        <label>
+          <span>关键词抓取间隔（分钟）</span>
+          <input
+            type="number"
+            min="1"
+            name="keyword_interval_minutes"
+            value="{{ auto_fetch_settings.keyword_interval_minutes }}"
+          >
+        </label>
+
+        <label>
+          <span>账号抓取间隔（分钟）</span>
+          <input
+            type="number"
+            min="1"
+            name="account_interval_minutes"
+            value="{{ auto_fetch_settings.account_interval_minutes }}"
+          >
+        </label>
+
+        <div class="settings-status">
+          <p><strong>当前状态：</strong>{{ "自动抓取已启用" if scheduler_status.enabled else "自动抓取已关闭" }}</p>
+          <p><strong>关键词下次预计执行：</strong>{{ scheduler_status.keywords_next_run_at or "未计划" }}</p>
+          <p><strong>账号下次预计执行：</strong>{{ scheduler_status.accounts_next_run_at or "未计划" }}</p>
+          <p><strong>关键词最近一次自动执行：</strong>{{ scheduler_status.keywords_last_run_at or "暂无" }}</p>
+          <p><strong>账号最近一次自动执行：</strong>{{ scheduler_status.accounts_last_run_at or "暂无" }}</p>
+        </div>
+
+        <p class="helper-text">自动抓取会使用 `youtube_api`，并复用每个关键词和账号自己的默认抓取规则。</p>
+
+        <div class="actions">
+          <button type="submit">保存自动抓取设置</button>
+        </div>
+      </form>
+    </div>
+  </section>
+{% endblock %}

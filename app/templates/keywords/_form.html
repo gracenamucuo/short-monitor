@@ -1,0 +1,73 @@
+{% set is_editing = editing_keyword is not none %}
+{% set source_rule_defaults = keyword_rule_defaults %}
+{% set source_rule_values = {
+  "recent_days": editing_keyword.recent_days if is_editing and editing_keyword.recent_days is not none else "",
+  "min_views": editing_keyword.min_views if is_editing and editing_keyword.min_views is not none else "",
+  "min_like_rate": "%.2f"|format(editing_keyword.min_like_rate * 100) if is_editing and editing_keyword.min_like_rate is not none else "",
+  "min_comment_rate": "%.2f"|format(editing_keyword.min_comment_rate * 100) if is_editing and editing_keyword.min_comment_rate is not none else "",
+  "shorts_only": "true" if is_editing and editing_keyword.shorts_only is sameas true else "false" if is_editing and editing_keyword.shorts_only is sameas false else "",
+  "short_confidence_threshold": editing_keyword.short_confidence_threshold if is_editing and editing_keyword.short_confidence_threshold else "",
+  "max_results": editing_keyword.max_results if is_editing and editing_keyword.max_results is not none else "",
+} %}
+
+<h2>{{ "编辑关键词" if is_editing else "新增关键词" }}</h2>
+
+<form
+  class="keyword-form"
+  method="post"
+  action="{{ '/keywords/' ~ editing_keyword.id if is_editing else '/keywords' }}"
+  hx-post="{{ '/keywords/' ~ editing_keyword.id if is_editing else '/keywords' }}"
+  hx-target="#keywords-panel"
+  hx-swap="outerHTML"
+>
+  <div class="form-section">
+    <div class="section-heading">
+      <h3>基础信息</h3>
+      <p>这里填写关键词本身的信息，方便后续管理和分类。</p>
+    </div>
+
+    <label>
+      <span>关键词</span>
+      <input
+        type="text"
+        name="name"
+        value="{{ editing_keyword.name if is_editing else '' }}"
+        placeholder="例如：AI productivity"
+        required
+      >
+    </label>
+
+    <label>
+      <span>主题</span>
+      <input
+        type="text"
+        name="topic"
+        value="{{ editing_keyword.topic if is_editing else '' }}"
+        placeholder="例如：效率工具"
+      >
+    </label>
+
+    <label>
+      <span>备注</span>
+      <textarea name="notes" rows="4" placeholder="可记录这个关键词适合抓什么、希望看到什么风格的视频">{{ editing_keyword.notes if is_editing else '' }}</textarea>
+    </label>
+  </div>
+
+  {% include "_default_rule_fields.html" %}
+
+  <div class="actions">
+    <button type="submit">{{ "保存修改" if is_editing else "新增关键词" }}</button>
+
+    {% if is_editing %}
+      <button
+        type="button"
+        class="secondary"
+        hx-get="/keywords/new"
+        hx-target="#keywords-panel"
+        hx-swap="outerHTML"
+      >
+        取消编辑
+      </button>
+    {% endif %}
+  </div>
+</form>

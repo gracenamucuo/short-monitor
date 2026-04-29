@@ -1,0 +1,85 @@
+{% set defaults = rules_defaults %}
+
+<div class="rules-grid">
+  <label>
+    <span>最近 N 天发布</span>
+    <small>只看最近多少天发布的视频。</small>
+    <input
+      type="number"
+      min="0"
+      name="recent_days"
+      value="{{ defaults.recent_days }}"
+      placeholder="例如 30"
+    >
+  </label>
+
+  <label>
+    <span>最低播放量</span>
+    <small>播放量至少达到多少才保留。</small>
+    <input
+      type="number"
+      min="0"
+      name="min_views"
+      value="{{ defaults.min_views }}"
+      placeholder="例如 30000"
+    >
+  </label>
+
+  <label>
+    <span>最低点赞率 %</span>
+    <small>例如 3 表示点赞率至少 3%。</small>
+    <input
+      type="number"
+      min="0"
+      step="0.1"
+      name="min_like_rate"
+      value="{{ "%.2f"|format(defaults.min_like_rate * 100) }}"
+      placeholder="例如 3"
+    >
+  </label>
+
+  <label>
+    <span>最低评论率 %</span>
+    <small>例如 0.2 表示评论率至少 0.2%。</small>
+    <input
+      type="number"
+      min="0"
+      step="0.1"
+      name="min_comment_rate"
+      value="{{ "%.2f"|format(defaults.min_comment_rate * 100) }}"
+      placeholder="例如 0.2"
+    >
+  </label>
+
+  <label>
+    <span>只保留 Shorts</span>
+    <small>选“是”时，只保留更像 Shorts 的候选。</small>
+    <select name="shorts_only">
+      <option value="true" {{ "selected" if defaults.shorts_only else "" }}>是</option>
+      <option value="false" {{ "selected" if not defaults.shorts_only else "" }}>否</option>
+    </select>
+  </label>
+
+  <label>
+    <span>Shorts 置信度</span>
+    <small>high 最严格，medium 更宽松。</small>
+    <select name="short_confidence_threshold">
+      <option value="all" {{ "selected" if defaults.short_confidence_threshold == "all" else "" }}>all</option>
+      <option value="high" {{ "selected" if defaults.short_confidence_threshold == "high" else "" }}>high</option>
+      <option value="medium" {{ "selected" if defaults.short_confidence_threshold == "medium" else "" }}>medium</option>
+      <option value="low" {{ "selected" if defaults.short_confidence_threshold == "low" else "" }}>low</option>
+    </select>
+  </label>
+
+  <label>
+    <span>本次最大抓取数量</span>
+    <small>这次最多处理多少条候选视频。</small>
+    <input
+      type="number"
+      min="1"
+      name="max_results"
+      value="{{ defaults.max_results or '' }}"
+      placeholder="留空则用默认值"
+    >
+  </label>
+</div>

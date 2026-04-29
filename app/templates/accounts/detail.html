@@ -1,0 +1,271 @@
+{% extends "base.html" %}
+
+{% block content %}
+  <section class="page-hero page-hero--account-detail">
+    <div class="hero-copy">
+      <p class="eyebrow">Account Monitor</p>
+      <h1>{{ account.title }}</h1>
+      <p>进入这个账号的监测面板后，你可以快速看懂它当前怎么被监测、最近抓取状态如何，以及它给你带来了哪些值得研究的视频。</p>
+    </div>
+    <div class="hero-actions">
+      <a href="/accounts" class="button-link secondary">返回账号列表</a>
+      <a href="/videos?source_type=account&source_q={{ account.title }}" class="button-link secondary">去视频库查看</a>
+    </div>
+  </section>
+
+  <section class="surface account-hero-panel">
+    <div class="account-hero-grid">
+      <div class="account-hero-copy">
+        <h2>{{ account.title }}</h2>
+        <p class="account-meta account-meta--hero">
+          {% if account.handle %}<span>{{ account.handle }}</span>{% endif %}
+          {% if account.url %}<span><a href="{{ account.url }}" target="_blank" rel="noreferrer">{{ account.url }}</a></span>{% endif %}
+          <span>主题：{{ account.topic or "未分类" }}</span>
+        </p>
+      </div>
+      <div class="account-hero-stats">
+        <span class="status {{ 'enabled' if account.enabled else 'disabled' }}">
+          {{ "启用中" if account.enabled else "已停用" }}
+        </span>
+        <div class="hero-stat-card">
+          <span class="hero-stat-label">最近抓取</span>
+          <strong>{{ account.last_fetched_at or "尚未抓取" }}</strong>
+        </div>
+      </div>
+    </div>
+
+    <dl class="info-grid info-grid--account">
+      <div>
+        <dt>Channel ID</dt>
+        <dd>{{ account.channel_id or "-" }}</dd>
+      </div>
+      <div>
+        <dt>Handle</dt>
+        <dd>{{ account.handle or "-" }}</dd>
+      </div>
+      <div>
+        <dt>主页链接</dt>
+        <dd>
+          {% if account.url %}
+            <a href="{{ account.url }}" target="_blank" rel="noreferrer">{{ account.url }}</a>
+          {% else %}
+            -
+          {% endif %}
+        </dd>
+      </div>
+      <div>
+        <dt>备注</dt>
+        <dd>{{ account.notes or "还没有备注。" }}</dd>
+      </div>
+    </dl>
+  </section>
+
+  <section class="detail-dual-grid">
+    <article class="surface">
+      <div class="section-head section-head--tight">
+        <div>
+          <p class="section-kicker">Rules</p>
+          <h2>默认抓取规则</h2>
+        </div>
+      </div>
+      <dl class="settings-list">
+        <div>
+          <dt>最近 N 天发布</dt>
+          <dd>{{ account.recent_days if account.recent_days is not none else "使用系统默认（%s）"|format(account_rule_defaults.recent_days) }}</dd>
+        </div>
+        <div>
+          <dt>最低播放量</dt>
+          <dd>{{ account.min_views if account.min_views is not none else "使用系统默认（%s）"|format(account_rule_defaults.min_views) }}</dd>
+        </div>
+        <div>
+          <dt>最低点赞率</dt>
+          <dd>
+            {% if account.min_like_rate is not none %}
+              {{ "%.2f"|format(account.min_like_rate * 100) }}%
+            {% else %}
+              使用系统默认（{{ "%.2f"|format(account_rule_defaults.min_like_rate * 100) }}%）
+            {% endif %}
+          </dd>
+        </div>
+        <div>
+          <dt>最低评论率</dt>
+          <dd>
+            {% if account.min_comment_rate is not none %}
+              {{ "%.2f"|format(account.min_comment_rate * 100) }}%
+            {% else %}
+              使用系统默认（{{ "%.2f"|format(account_rule_defaults.min_comment_rate * 100) }}%）
+            {% endif %}
+          </dd>
+        </div>
+        <div>
+          <dt>只保留 Shorts</dt>
+          <dd>
+            {% if account.shorts_only is sameas true %}
+              是
+            {% elif account.shorts_only is sameas false %}
+              否
+            {% else %}
+              使用系统默认（{{ "是" if account_rule_defaults.shorts_only else "否" }}）
+            {% endif %}
+          </dd>
+        </div>
+        <div>
+          <dt>Shorts 置信度</dt>
+          <dd>{{ account.short_confidence_threshold or "使用系统默认（%s）"|format(account_rule_defaults.short_confidence_threshold) }}</dd>
+        </div>
+        <div>
+          <dt>最大抓取数量</dt>
+          <dd>{{ account.max_results if account.max_results is not none else "使用系统默认（%s）"|format(account_rule_defaults.max_results) }}</dd>
+        </div>
+      </dl>
+      <p class="helper-text">如果要修改这些默认规则，继续回到账号列表点“编辑”即可。</p>
+    </article>
+
+    <article class="surface">
+      <div class="section-head section-head--tight">
+        <div>
+          <p class="section-kicker">Runs</p>
+          <h2>最近抓取记录</h2>
+        </div>
+      </div>
+
+      {% if fetch_runs %}
+        <div class="fetch-log-list">
+          {% for run in fetch_runs %}
+            <article class="fetch-log-card">
+              <div class="fetch-log-head">
+                <div>
+                  <strong>{{ run.provider }}</strong>
+                  <span class="status {{ 'enabled' if run.status == 'success' else 'disabled' }}">{{ run.status }}</span>
+                </div>
+                <span>{{ run.started_at }}</span>
+              </div>
+              <dl class="mini-stats">
+                <div>
+                  <dt>结束</dt>
+                  <dd>{{ run.finished_at or "-" }}</dd>
+                </div>
+                <div>
+                  <dt>候选</dt>
+                  <dd>{{ run.total_found }}</dd>
+                </div>
+                <div>
+                  <dt>新入库</dt>
+                  <dd>{{ run.total_inserted }}</dd>
+                </div>
+                <div>
+                  <dt>更新已有</dt>
+                  <dd>{{ run.total_updated }}</dd>
+                </div>
+              </dl>
+              {% if run.error_message %}
+                <p class="log-error">{{ run.error_message }}</p>
+              {% endif %}
+              {% if run.debug_info %}
+                <details class="debug-details">
+                  <summary class="debug-summary">查看调试信息</summary>
+                  <pre class="debug-pre">{{ run.debug_info }}</pre>
+                </details>
+              {% endif %}
+            </article>
+          {% endfor %}
+        </div>
+      {% else %}
+        <div class="empty-state">
+          <p>这个账号还没有抓取记录。</p>
+        </div>
+      {% endif %}
+    </article>
+  </section>
+
+  <section class="surface">
+    <div class="section-head">
+      <div>
+        <p class="section-kicker">Videos</p>
+        <h2>来源于该账号的视频</h2>
+        <p>这里展示所有通过这个账号命中的视频，方便你直接判断这个账号最近产出的内容值不值得继续盯。</p>
+      </div>
+      <div class="row-actions">
+        <a href="/accounts/{{ account.id }}?sort=recent" class="button-link secondary">按最近发现</a>
+        <a href="/accounts/{{ account.id }}?sort=published" class="button-link secondary">按最新发布</a>
+      </div>
+    </div>
+
+    {% if video_items %}
+      <div class="account-video-grid">
+        {% for item in video_items %}
+          {% set video = item.video %}
+          {% set state = item.state %}
+          <article class="monitor-video-card">
+            <a class="thumbnail monitor-video-thumb" href="{{ video.shorts_url or video.url }}" target="_blank" rel="noreferrer">
+              {% if video.thumbnail_url %}
+                <img src="{{ video.thumbnail_url }}" alt="{{ video.title }}">
+              {% else %}
+                <span>No thumbnail</span>
+              {% endif %}
+            </a>
+
+            <div class="monitor-video-body">
+              <div class="monitor-video-head">
+                <h3><a href="/videos/{{ video.id }}">{{ video.title }}</a></h3>
+                <span class="score-badge score-badge--small">
+                  <span>hot_score</span>
+                  <strong>{{ "%.2f"|format(video.hot_score) }}</strong>
+                </span>
+              </div>
+
+              <p class="video-meta">
+                <strong>{{ video.channel_title or "未知频道" }}</strong>
+                <span>发布时间：{{ video.published_at or "-" }}</span>
+                <span>{{ "Shorts" if video.is_short else "普通视频" }}</span>
+              </p>
+
+              <dl class="metric-strip metric-strip--compact">
+                <div>
+                  <dt>播放</dt>
+                  <dd>{{ video.view_count | count }}</dd>
+                </div>
+                <div>
+                  <dt>点赞</dt>
+                  <dd>{{ video.like_count | count }}</dd>
+                </div>
+                <div>
+                  <dt>评论</dt>
+                  <dd>{{ video.comment_count | count }}</dd>
+                </div>
+              </dl>
+
+              <div class="workspace-inline workspace-inline--detail">
+                {% if state.is_favorite %}
+                  <span class="favorite-pill">已收藏</span>
+                {% endif %}
+                <span class="state-pill {{ state.status }}">{{ state.status }}</span>
+                <a href="/videos/{{ video.id }}" class="button-link secondary">查看详情</a>
+              </div>
+
+              <p class="account-note-summary">{{ state.note if state.note else "还没有备注。" }}</p>
+            </div>
+          </article>
+        {% endfor %}
+      </div>
+
+      <div class="pagination pagination--workbench">
+        {% if video_page > 1 %}
+          <a class="button-link secondary" href="/accounts/{{ account.id }}?page={{ video_page - 1 }}&sort={{ video_sort }}">上一页</a>
+        {% else %}
+          <span class="button-link disabled">上一页</span>
+        {% endif %}
+        <span>第 {{ video_page }} / {{ video_total_pages }} 页</span>
+        {% if video_page < video_total_pages %}
+          <a class="button-link secondary" href="/accounts/{{ account.id }}?page={{ video_page + 1 }}&sort={{ video_sort }}">下一页</a>
+        {% else %}
+          <span class="button-link disabled">下一页</span>
+        {% endif %}
+      </div>
+    {% else %}
+      <div class="empty-state empty-state--wide">
+        <p>这个账号目前还没有沉淀出来源视频。</p>
+      </div>
+    {% endif %}
+  </section>
+{% endblock %}

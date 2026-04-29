@@ -1,0 +1,112 @@
+{% set is_editing = editing_account is not none %}
+{% set source_rule_defaults = account_rule_defaults %}
+{% set source_rule_values = {
+  "recent_days": editing_account.recent_days if is_editing and editing_account.recent_days is not none else "",
+  "min_views": editing_account.min_views if is_editing and editing_account.min_views is not none else "",
+  "min_like_rate": "%.2f"|format(editing_account.min_like_rate * 100) if is_editing and editing_account.min_like_rate is not none else "",
+  "min_comment_rate": "%.2f"|format(editing_account.min_comment_rate * 100) if is_editing and editing_account.min_comment_rate is not none else "",
+  "shorts_only": "true" if is_editing and editing_account.shorts_only is sameas true else "false" if is_editing and editing_account.shorts_only is sameas false else "",
+  "short_confidence_threshold": editing_account.short_confidence_threshold if is_editing and editing_account.short_confidence_threshold else "",
+  "max_results": editing_account.max_results if is_editing and editing_account.max_results is not none else "",
+} %}
+
+<div class="editor-head">
+  <div>
+    <p class="section-kicker">{{ "Editing" if is_editing else "Create" }}</p>
+    <h2>{{ "编辑对标账号" if is_editing else "新增对标账号" }}</h2>
+    <p>{{ "更新账号信息和默认监测规则，保存后后续手动抓取与自动抓取都会复用。" if is_editing else "先把账号基础信息和默认抓取规则补齐，后面抓取时就不用每次重新填写。" }}</p>
+  </div>
+</div>
+
+<form
+  class="account-form account-form--product"
+  method="post"
+  action="{{ '/accounts/' ~ editing_account.id if is_editing else '/accounts' }}"
+  hx-post="{{ '/accounts/' ~ editing_account.id if is_editing else '/accounts' }}"
+  hx-target="#accounts-panel"
+  hx-swap="outerHTML"
+>
+  <div class="editor-grid">
+    <section class="form-section">
+      <div class="section-heading">
+        <h3>基础信息</h3>
+        <p>这里决定这个账号是谁、你为什么要盯它，以及之后 API 解析时优先用哪些标识。</p>
+      </div>
+
+      <label>
+        <span>账号名称</span>
+        <input
+          type="text"
+          name="title"
+          value="{{ editing_account.title if is_editing else '' }}"
+          placeholder="例如：VIRUM"
+          required
+        >
+      </label>
+
+      <label>
+        <span>主页 URL</span>
+        <input
+          type="url"
+          name="url"
+          value="{{ editing_account.url if is_editing else '' }}"
+          placeholder="https://www.youtube.com/@example"
+        >
+      </label>
+
+      <div class="mini-grid">
+        <label>
+          <span>Channel ID</span>
+          <input
+            type="text"
+            name="channel_id"
+            value="{{ editing_account.channel_id if is_editing and editing_account.channel_id else '' }}"
+            placeholder="UC..."
+          >
+        </label>
+
+        <label>
+          <span>Handle</span>
+          <input
+            type="text"
+            name="handle"
+            value="{{ editing_account.handle if is_editing and editing_account.handle else '' }}"
+            placeholder="@example"
+          >
+        </label>
+      </div>
+
+      <label>
+        <span>主题</span>
+        <input
+          type="text"
+          name="topic"
+          value="{{ editing_account.topic if is_editing else '' }}"
+          placeholder="例如：AI 工具 / 健身 / 美食"
+        >
+      </label>
+
+      <label>
+        <span>备注</span>
+        <textarea name="notes" rows="5" placeholder="记录为什么要监测这个账号，它擅长什么内容，最近有什么变化值得关注。">{{ editing_account.notes if is_editing else '' }}</textarea>
+      </label>
+    </section>
+
+    {% include "_default_rule_fields.html" %}
+  </div>
+
+  <div class="actions">
+    <button type="submit">{{ "保存账号修改" if is_editing else "创建账号" }}</button>
+    {% if is_editing %}
+      <button
+        type="button"
+        class="secondary"
+        hx-get="/accounts/new"
+        hx-target="#accounts-panel"
+        hx-swap="outerHTML"
+      >
+        取消编辑
+      </button>
+    {% endif %}
+  </div>
+</form>

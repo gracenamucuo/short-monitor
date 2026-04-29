@@ -1,0 +1,77 @@
+<div class="table-header">
+  <h2>关键词列表</h2>
+  <span>{{ keywords | length }} 个关键词</span>
+</div>
+
+{% if keywords %}
+  <div class="keyword-table-wrap">
+    <table class="keyword-table">
+      <thead>
+        <tr>
+          <th>关键词</th>
+          <th>主题</th>
+          <th>状态</th>
+          <th>备注</th>
+          <th>更新时间</th>
+          <th>操作</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for keyword in keywords %}
+          <tr>
+            <td class="strong">{{ keyword.name }}</td>
+            <td>{{ keyword.topic or "-" }}</td>
+            <td>
+              <span class="status {{ 'enabled' if keyword.enabled else 'disabled' }}">
+                {{ "启用" if keyword.enabled else "停用" }}
+              </span>
+            </td>
+            <td class="notes">{{ keyword.notes or "-" }}</td>
+            <td>{{ keyword.updated_at }}</td>
+            <td>
+              <div class="row-actions">
+                <button
+                  type="button"
+                  class="secondary"
+                  hx-get="/keywords/{{ keyword.id }}/edit"
+                  hx-target="#keywords-panel"
+                  hx-swap="outerHTML"
+                >
+                  编辑
+                </button>
+
+                <form
+                  method="post"
+                  action="/keywords/{{ keyword.id }}/toggle"
+                  hx-post="/keywords/{{ keyword.id }}/toggle"
+                  hx-target="#keywords-panel"
+                  hx-swap="outerHTML"
+                >
+                  <button type="submit" class="secondary">
+                    {{ "停用" if keyword.enabled else "启用" }}
+                  </button>
+                </form>
+
+                <form
+                  method="post"
+                  action="/keywords/{{ keyword.id }}/delete"
+                  hx-post="/keywords/{{ keyword.id }}/delete"
+                  hx-target="#keywords-panel"
+                  hx-swap="outerHTML"
+                  hx-confirm="确定要删除这个关键词吗？"
+                >
+                  <button type="submit" class="danger">删除</button>
+                </form>
+              </div>
+            </td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+{% else %}
+  <div class="empty-state">
+    <h3>还没有关键词</h3>
+    <p>先新增一个关键词，后续抓取功能会基于启用的关键词运行。</p>
+  </div>
+{% endif %}

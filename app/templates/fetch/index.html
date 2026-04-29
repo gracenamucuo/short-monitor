@@ -1,0 +1,505 @@
+{% extends "base.html" %}
+
+{% block content %}
+  <section class="page-hero page-hero--fetch">
+    <div class="hero-copy">
+      <p class="eyebrow">Fetch</p>
+      <h1>抓取任务页</h1>
+      <p>把一次抓取任务拆成简单的 5 步：先决定抓什么，再决定范围、数据源、规则，最后直接执行。下方会保留最近的任务记录，方便你确认结果和排查问题。</p>
+    </div>
+  </section>
+
+  {% if message %}
+    <p class="notice">{{ message }}</p>
+  {% endif %}
+
+  <section class="surface guide-surface">
+    <div class="section-head section-head--tight">
+      <div>
+        <p class="section-kicker">Quick Start</p>
+        <h2>推荐用法</h2>
+      </div>
+    </div>
+    <div class="guide-grid">
+      <article class="guide-card">
+        <strong>先调试</strong>
+        <p>第一次跑时，优先用“抓一个 + youtube_api”，这样最容易看清楚这轮到底抓到了什么。</p>
+      </article>
+      <article class="guide-card">
+        <strong>再批量</strong>
+        <p>确认单个来源能正常工作后，再切到“全部启用”跑批量抓取。</p>
+      </article>
+      <article class="guide-card">
+        <strong>mock 的用途</strong>
+        <p><code>mock</code> 更适合测试流程、来源关系和写库，不适合判断真实内容质量。</p>
+      </article>
+      <article class="guide-card">
+        <strong>真实数据</strong>
+        <p><code>youtube_api</code> 用来抓真实 YouTube 视频。想看真正的候选内容时，优先用它。</p>
+      </article>
+    </div>
+  </section>
+
+  <section class="fetch-workbench">
+    <aside class="surface surface-subtle fetch-side-panel">
+      <div class="section-head section-head--tight">
+        <div>
+          <p class="section-kicker">Resources</p>
+          <h2>当前可用资源</h2>
+        </div>
+      </div>
+      <dl class="settings-list">
+        <div>
+          <dt>启用关键词</dt>
+          <dd>{{ enabled_keyword_count }} / {{ keyword_count }}</dd>
+        </div>
+        <div>
+          <dt>启用账号</dt>
+          <dd>{{ enabled_account_count }} / {{ account_count }}</dd>
+        </div>
+        <div>
+          <dt>YouTube API Key</dt>
+          <dd>{{ "已配置" if youtube_api_configured else "未配置" }}</dd>
+        </div>
+        <div>
+          <dt>关键词默认上限</dt>
+          <dd>{{ youtube_keyword_max_results }}</dd>
+        </div>
+        <div>
+          <dt>账号默认上限</dt>
+          <dd>{{ youtube_account_max_results }}</dd>
+        </div>
+      </dl>
+      <p class="helper-text">这里是辅助信息，不用每次都看。真正需要操作的地方在右侧主任务区。</p>
+    </aside>
+
+    <section class="surface fetch-task-surface">
+      <div class="section-head">
+        <div>
+          <p class="section-kicker">Task Builder</p>
+          <h2>配置并执行一次抓取任务</h2>
+          <p>跟着下面 5 步走，就能清楚地知道这次要抓什么、按什么规则保留结果。</p>
+        </div>
+      </div>
+
+      <form
+        method="post"
+        action="/fetch/run"
+        class="task-fetch-form"
+        id="task-fetch-form"
+        data-keyword-max-results="{{ keyword_rules_defaults.max_results or '' }}"
+        data-account-max-results="{{ account_rules_defaults.max_results or '' }}"
+        data-keyword-system-rules='{{ keyword_system_rule_values | tojson }}'
+        data-account-system-rules='{{ account_system_rule_values | tojson }}'
+        data-keyword-rule-profiles='{{ keyword_rule_profiles | tojson }}'
+        data-account-rule-profiles='{{ account_rule_profiles | tojson }}'
+      >
+        <section class="task-step">
+          <div class="task-step-header">
+            <span class="task-step-number">1</span>
+            <div>
+              <h3>我要抓什么</h3>
+              <p>先决定这次抓的是关键词，还是对标账号。</p>
+            </div>
+          </div>
+          <div class="choice-grid">
+            <label class="choice-card">
+              <input type="radio" name="source_type" value="keyword" checked>
+              <span class="choice-title">关键词</span>
+              <span class="choice-meta">适合主动发现新选题、新风格和新视频。</span>
+              <span class="choice-state">当前抓取对象</span>
+            </label>
+            <label class="choice-card">
+              <input type="radio" name="source_type" value="account">
+              <span class="choice-title">对标账号</span>
+              <span class="choice-meta">适合看某个账号最近发了什么、命中了哪些内容。</span>
+              <span class="choice-state">当前抓取对象</span>
+            </label>
+          </div>
+        </section>
+
+        <section class="task-step">
+          <div class="task-step-header">
+            <span class="task-step-number">2</span>
+            <div>
+              <h3>抓一个还是抓全部</h3>
+              <p>单个更适合本地联调，全部启用更适合正式跑一轮。</p>
+            </div>
+          </div>
+          <div class="choice-grid">
+            <label class="choice-card">
+              <input type="radio" name="scope" value="single" checked>
+              <span class="choice-title">抓一个</span>
+              <span class="choice-meta">一次只跑一个来源，最适合调试和验证规则。</span>
+              <span class="choice-state">当前抓取范围</span>
+            </label>
+            <label class="choice-card">
+              <input type="radio" name="scope" value="all">
+              <span class="choice-title">抓全部启用</span>
+              <span class="choice-meta">批量遍历当前所有已启用来源。</span>
+              <span class="choice-state">当前抓取范围</span>
+            </label>
+          </div>
+
+          <div class="dynamic-source-pickers">
+            <label class="picker-block" data-picker="keyword">
+              <span>选择一个关键词</span>
+              <select name="keyword_source_id">
+                {% for keyword in enabled_keywords %}
+                  <option value="{{ keyword.id }}">{{ keyword.name }}</option>
+                {% endfor %}
+              </select>
+              {% if not enabled_keywords %}
+                <small class="helper-text">当前没有启用关键词，请先去 Keywords 页面启用至少一个。</small>
+              {% else %}
+                <small class="helper-text">单个模式下，这里决定这次只抓哪个关键词。</small>
+              {% endif %}
+            </label>
+
+            <label class="picker-block" data-picker="account">
+              <span>选择一个对标账号</span>
+              <select name="account_source_id">
+                {% for account in enabled_accounts %}
+                  <option value="{{ account.id }}">{{ account.title }}</option>
+                {% endfor %}
+              </select>
+              {% if not enabled_accounts %}
+                <small class="helper-text">当前没有启用账号，请先去 Accounts 页面启用至少一个。</small>
+              {% else %}
+                <small class="helper-text">单个模式下，这里决定这次只抓哪个账号。</small>
+              {% endif %}
+            </label>
+          </div>
+
+          <input type="hidden" name="source_id" id="source-id-field" value="">
+        </section>
+
+        <section class="task-step">
+          <div class="task-step-header">
+            <span class="task-step-number">3</span>
+            <div>
+              <h3>用什么数据源</h3>
+              <p>测试流程用 mock，抓真实视频用 youtube_api。</p>
+            </div>
+          </div>
+          <div class="choice-grid">
+            <label class="choice-card">
+              <input type="radio" name="provider" value="mock">
+              <span class="choice-title">mock</span>
+              <span class="choice-meta">适合测试任务流程、来源关系和入库逻辑。</span>
+              <span class="choice-state">当前数据源</span>
+            </label>
+            <label class="choice-card">
+              <input type="radio" name="provider" value="youtube_api" checked>
+              <span class="choice-title">youtube_api</span>
+              <span class="choice-meta">适合抓真实 YouTube 数据，需要先配置 API Key。</span>
+              <span class="choice-state">当前数据源</span>
+            </label>
+          </div>
+
+          {% if not youtube_api_configured %}
+            <p class="helper-text">当前还没有配置 <code>YOUTUBE_API_KEY</code>。如果只是先测流程，可以先用 mock。</p>
+          {% endif %}
+        </section>
+
+        <section class="task-step">
+          <div class="task-step-header">
+            <span class="task-step-number">4</span>
+            <div>
+              <h3>这次我想保留什么样的视频</h3>
+              <p>这些规则会在入库前生效，不符合条件的视频不会进入主视频库。</p>
+            </div>
+          </div>
+          <div class="rule-origin-banner" id="rule-origin-banner">当前规则来自：系统默认</div>
+          {% set rules_defaults = keyword_rules_defaults %}
+          {% include "fetch/_rules_fields.html" %}
+          <input type="hidden" name="rules_override_fields" id="rules-override-fields" value="">
+        </section>
+
+        <section class="task-step task-submit-step">
+          <div class="task-step-header">
+            <span class="task-step-number">5</span>
+            <div>
+              <h3>立即执行本次任务</h3>
+              <p>开始前先看一眼任务摘要，确认对象、范围、数据源和规则是不是你想要的。</p>
+            </div>
+          </div>
+
+          <div class="task-summary" id="task-summary">
+            即将执行：关键词 / 抓一个 / youtube_api / 最近 30 天 / 播放量 ≥ 30000 / 仅 Shorts
+          </div>
+
+          <div class="task-submit-actions">
+            <button type="submit" class="primary-action">开始抓取</button>
+            <a href="/videos" class="button-link secondary">查看视频库</a>
+          </div>
+        </section>
+      </form>
+    </section>
+  </section>
+
+  <section class="surface fetch-log-surface">
+    <div class="section-head">
+      <div>
+        <p class="section-kicker">Recent Runs</p>
+        <h2>最近抓取记录</h2>
+        <p>这里更像任务日志。你可以很快看出这轮有没有抓到结果、有没有写入新视频，以及调试信息里发生了什么。</p>
+      </div>
+    </div>
+
+    {% if fetch_runs %}
+      <div class="fetch-run-table-wrap">
+        <table class="fetch-run-table">
+          <thead>
+            <tr>
+              <th>抓取对象</th>
+              <th>来源名称</th>
+              <th>数据源</th>
+              <th>结果</th>
+              <th>开始时间</th>
+              <th>结束时间</th>
+              <th>发现候选</th>
+              <th>新入库</th>
+              <th>更新已有</th>
+              <th>错误信息</th>
+              <th>调试信息</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for run in fetch_runs %}
+              <tr>
+                <td>{{ "关键词" if run.source_type == "keyword" else "账号" }}</td>
+                <td>{{ run.source_label }}</td>
+                <td><span class="inline-code-pill">{{ run.provider }}</span></td>
+                <td>
+                  <span class="status {{ 'enabled' if run.status == 'success' else 'disabled' }}">
+                    {{ run.status }}
+                  </span>
+                </td>
+                <td>{{ run.started_at }}</td>
+                <td>{{ run.finished_at or "-" }}</td>
+                <td>{{ run.total_found }}</td>
+                <td>{{ run.total_inserted }}</td>
+                <td>{{ run.total_updated }}</td>
+                <td class="notes">{{ run.error_message or "-" }}</td>
+                <td>
+                  {% if run.debug_info %}
+                    <details class="debug-details debug-details--table">
+                      <summary class="debug-summary">查看调试信息</summary>
+                      <pre class="debug-pre">{{ run.debug_info }}</pre>
+                    </details>
+                  {% else %}
+                    -
+                  {% endif %}
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      <div class="empty-state empty-state--wide">
+        <h2>还没有抓取记录</h2>
+        <p>你完成上面的任务后，这里会显示这次抓到了多少候选、写入了多少新视频，以及本轮的调试信息。</p>
+      </div>
+    {% endif %}
+  </section>
+
+  <script>
+    (function () {
+      const form = document.getElementById("task-fetch-form");
+      if (!form) return;
+
+      const sourceTypeInputs = Array.from(form.querySelectorAll('input[name="source_type"]'));
+      const scopeInputs = Array.from(form.querySelectorAll('input[name="scope"]'));
+      const providerInputs = Array.from(form.querySelectorAll('input[name="provider"]'));
+      const keywordPicker = form.querySelector('[data-picker="keyword"]');
+      const accountPicker = form.querySelector('[data-picker="account"]');
+      const keywordSelect = form.querySelector('select[name="keyword_source_id"]');
+      const accountSelect = form.querySelector('select[name="account_source_id"]');
+      const sourceIdField = document.getElementById("source-id-field");
+      const maxResultsInput = form.querySelector('input[name="max_results"]');
+      const recentDaysInput = form.querySelector('input[name="recent_days"]');
+      const minViewsInput = form.querySelector('input[name="min_views"]');
+      const minLikeRateInput = form.querySelector('input[name="min_like_rate"]');
+      const minCommentRateInput = form.querySelector('input[name="min_comment_rate"]');
+      const shortsOnlyInput = form.querySelector('select[name="shorts_only"]');
+      const shortConfidenceInput = form.querySelector('select[name="short_confidence_threshold"]');
+      const summary = document.getElementById("task-summary");
+      const ruleOriginBanner = document.getElementById("rule-origin-banner");
+      const overrideFieldsInput = document.getElementById("rules-override-fields");
+      const keywordSystemRules = JSON.parse(form.dataset.keywordSystemRules || "{}");
+      const accountSystemRules = JSON.parse(form.dataset.accountSystemRules || "{}");
+      const keywordRuleProfiles = JSON.parse(form.dataset.keywordRuleProfiles || "{}");
+      const accountRuleProfiles = JSON.parse(form.dataset.accountRuleProfiles || "{}");
+
+      const ruleFieldNames = [
+        "recent_days",
+        "min_views",
+        "min_like_rate",
+        "min_comment_rate",
+        "shorts_only",
+        "short_confidence_threshold",
+        "max_results",
+      ];
+
+      const ruleInputs = {
+        recent_days: recentDaysInput,
+        min_views: minViewsInput,
+        min_like_rate: minLikeRateInput,
+        min_comment_rate: minCommentRateInput,
+        shorts_only: shortsOnlyInput,
+        short_confidence_threshold: shortConfidenceInput,
+        max_results: maxResultsInput,
+      };
+
+      function selectedValue(name) {
+        const input = form.querySelector(`input[name="${name}"]:checked`);
+        return input ? input.value : "";
+      }
+
+      function activeProfile(sourceType, scope, sourceId) {
+        if (scope === "all") {
+          return {
+            rules: sourceType === "account" ? accountSystemRules : keywordSystemRules,
+            origin: "batch",
+          };
+        }
+
+        const profiles = sourceType === "account" ? accountRuleProfiles : keywordRuleProfiles;
+        return profiles[sourceId] || {
+          rules: sourceType === "account" ? accountSystemRules : keywordSystemRules,
+          origin: "system",
+        };
+      }
+
+      function setRuleInputs(rules) {
+        ruleFieldNames.forEach((fieldName) => {
+          const input = ruleInputs[fieldName];
+          if (!input) return;
+          input.value = rules[fieldName] ?? "";
+        });
+      }
+
+      function currentRuleValues() {
+        return Object.fromEntries(
+          ruleFieldNames.map((fieldName) => [fieldName, ruleInputs[fieldName] ? ruleInputs[fieldName].value : ""])
+        );
+      }
+
+      function updateRuleOriginText(sourceType, origin, hasOverrides) {
+        if (!ruleOriginBanner) return;
+        const sourceLabel = sourceType === "account" ? "账号" : "关键词";
+        if (origin === "batch") {
+          ruleOriginBanner.textContent = hasOverrides
+            ? `当前规则来自：批量模式（每个启用${sourceLabel}先用自己的默认规则）+ 本次临时修改`
+            : `当前规则来自：批量模式（每个启用${sourceLabel}先用自己的默认规则）`;
+          return;
+        }
+
+        const baseOrigin = origin === "source" ? "来源默认" : "系统默认";
+        ruleOriginBanner.textContent = hasOverrides
+          ? `当前规则来自：${baseOrigin} + 本次临时修改`
+          : `当前规则来自：${baseOrigin}`;
+      }
+
+      function updateOverrideFields(sourceType, scope, sourceId) {
+        const baseline = activeProfile(sourceType, scope, sourceId);
+        const currentValues = currentRuleValues();
+        const overrideKeys = ruleFieldNames.filter(
+          (fieldName) => String(currentValues[fieldName] ?? "") !== String(baseline.rules[fieldName] ?? "")
+        );
+        if (overrideFieldsInput) {
+          overrideFieldsInput.value = overrideKeys.join(",");
+        }
+        updateRuleOriginText(sourceType, baseline.origin, overrideKeys.length > 0);
+      }
+
+      function updateSummary(sourceType, scope, provider) {
+        if (!summary) return;
+
+        const sourceLabel = sourceType === "account" ? "对标账号" : "关键词";
+        const scopeLabel = scope === "all" ? "抓全部启用" : "抓一个";
+        const providerLabel = provider || "mock";
+        const parts = [];
+
+        if (recentDaysInput && recentDaysInput.value) {
+          parts.push(`最近 ${recentDaysInput.value} 天`);
+        }
+        if (minViewsInput && minViewsInput.value) {
+          parts.push(`播放量 ≥ ${minViewsInput.value}`);
+        }
+        if (minLikeRateInput && minLikeRateInput.value) {
+          parts.push(`点赞率 ≥ ${minLikeRateInput.value}%`);
+        }
+        if (minCommentRateInput && minCommentRateInput.value) {
+          parts.push(`评论率 ≥ ${minCommentRateInput.value}%`);
+        }
+        if (shortsOnlyInput && shortsOnlyInput.value === "true") {
+          parts.push("只保留 Shorts");
+        }
+        if (shortConfidenceInput && shortConfidenceInput.value && shortConfidenceInput.value !== "all") {
+          parts.push(`Shorts 置信度 ≥ ${shortConfidenceInput.value}`);
+        }
+        if (maxResultsInput && maxResultsInput.value) {
+          parts.push(`最多处理 ${maxResultsInput.value} 条候选`);
+        }
+
+        summary.textContent = `即将执行：${sourceLabel} / ${scopeLabel} / ${providerLabel} / ${parts.join(" / ")}`;
+      }
+
+      function updateFetchForm(resetRules = false) {
+        const sourceType = selectedValue("source_type");
+        const scope = selectedValue("scope");
+        const provider = selectedValue("provider");
+        const isSingle = scope === "single";
+
+        if (keywordPicker) {
+          keywordPicker.hidden = !isSingle || sourceType !== "keyword";
+        }
+        if (accountPicker) {
+          accountPicker.hidden = !isSingle || sourceType !== "account";
+        }
+
+        let sourceId = "";
+        if (isSingle && sourceType === "keyword" && keywordSelect) {
+          sourceId = keywordSelect.value;
+        }
+        if (isSingle && sourceType === "account" && accountSelect) {
+          sourceId = accountSelect.value;
+        }
+
+        sourceIdField.value = sourceId;
+
+        const baseline = activeProfile(sourceType, scope, sourceId);
+        if (resetRules) {
+          setRuleInputs({ ...baseline.rules });
+        }
+
+        updateOverrideFields(sourceType, scope, sourceId);
+        updateSummary(sourceType, scope, provider);
+      }
+
+      sourceTypeInputs.forEach((input) => input.addEventListener("change", () => updateFetchForm(true)));
+      scopeInputs.forEach((input) => input.addEventListener("change", () => updateFetchForm(true)));
+      providerInputs.forEach((input) => input.addEventListener("change", () => updateFetchForm(false)));
+      if (keywordSelect) keywordSelect.addEventListener("change", () => updateFetchForm(true));
+      if (accountSelect) accountSelect.addEventListener("change", () => updateFetchForm(true));
+
+      [
+        recentDaysInput,
+        minViewsInput,
+        minLikeRateInput,
+        minCommentRateInput,
+        maxResultsInput,
+      ]
+        .filter(Boolean)
+        .forEach((input) => input.addEventListener("input", () => updateFetchForm(false)));
+
+      if (shortsOnlyInput) shortsOnlyInput.addEventListener("change", () => updateFetchForm(false));
+      if (shortConfidenceInput) shortConfidenceInput.addEventListener("change", () => updateFetchForm(false));
+
+      updateFetchForm(true);
+    })();
+  </script>
+{% endblock %}

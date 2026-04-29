@@ -1,0 +1,256 @@
+{% set video = item.video %}
+{% set state = item.state %}
+{% set editing = editing_note if editing_note is defined else false %}
+{% set keyword_sources = item.sources | selectattr("source_type", "equalto", "keyword") | list %}
+{% set account_sources = item.sources | selectattr("source_type", "equalto", "account") | list %}
+
+<section id="video-detail-content" class="research-layout">
+  <div class="research-top-grid">
+    <article class="surface research-main-panel">
+      <div class="section-head section-head--tight">
+        <div>
+          <p class="section-kicker">Overview</p>
+          <h2>视频主信息</h2>
+        </div>
+        <div class="row-actions">
+          <a href="{{ video.url }}" target="_blank" rel="noreferrer" class="button-link secondary">打开 YouTube</a>
+          {% if video.shorts_url %}
+            <a href="{{ video.shorts_url }}" target="_blank" rel="noreferrer" class="button-link secondary">打开 Shorts</a>
+          {% endif %}
+        </div>
+      </div>
+
+      <div class="research-main-grid">
+        <a class="thumbnail research-hero-thumb" href="{{ video.shorts_url or video.url }}" target="_blank" rel="noreferrer">
+          {% if video.thumbnail_url %}
+            <img src="{{ video.thumbnail_url }}" alt="{{ video.title }}">
+          {% else %}
+            <span>No thumbnail</span>
+          {% endif %}
+        </a>
+
+        <div class="research-summary">
+          <h1>{{ video.title }}</h1>
+          <p class="video-meta video-meta--detail">
+            <strong>{{ video.channel_title or "未知频道" }}</strong>
+            <span>发布时间：{{ video.published_at or "-" }}</span>
+            <span>时长：{{ video.duration_seconds | duration }}</span>
+            <span>{{ "Shorts" if video.is_short else "普通视频" }}</span>
+          </p>
+
+          <dl class="info-grid">
+            <div>
+              <dt>Channel ID</dt>
+              <dd>{{ video.channel_id or "-" }}</dd>
+            </div>
+            <div>
+              <dt>首次发现</dt>
+              <dd>{{ video.first_seen_at or "-" }}</dd>
+            </div>
+            <div>
+              <dt>最近发现</dt>
+              <dd>{{ video.last_seen_at or "-" }}</dd>
+            </div>
+            <div>
+              <dt>Shorts 链接</dt>
+              <dd>
+                {% if video.shorts_url %}
+                  <a href="{{ video.shorts_url }}" target="_blank" rel="noreferrer">打开链接</a>
+                {% else %}
+                  -
+                {% endif %}
+              </dd>
+            </div>
+          </dl>
+
+          <dl class="metric-strip metric-strip--research">
+            <div>
+              <dt>播放</dt>
+              <dd>{{ video.view_count | count }}</dd>
+            </div>
+            <div>
+              <dt>点赞</dt>
+              <dd>{{ video.like_count | count }}</dd>
+            </div>
+            <div>
+              <dt>评论</dt>
+              <dd>{{ video.comment_count | count }}</dd>
+            </div>
+            <div>
+              <dt>点赞率</dt>
+              <dd>{{ video.like_count | rate(video.view_count) }}</dd>
+            </div>
+            <div>
+              <dt>评论率</dt>
+              <dd>{{ video.comment_count | rate(video.view_count) }}</dd>
+            </div>
+            <div>
+              <dt>hot_score</dt>
+              <dd>{{ "%.2f"|format(video.hot_score) }}</dd>
+            </div>
+          </dl>
+        </div>
+      </div>
+    </article>
+
+    <aside class="surface research-work-panel">
+      <div class="section-head section-head--tight">
+        <div>
+          <p class="section-kicker">Workspace</p>
+          <h2>工作状态</h2>
+        </div>
+      </div>
+
+      <div class="workspace-stack">
+        <div class="workspace-inline workspace-inline--detail">
+          <form
+            method="post"
+            action="/videos/{{ video.id }}/favorite"
+            hx-post="/videos/{{ video.id }}/favorite"
+            hx-target="#video-detail-content"
+            hx-swap="outerHTML"
+          >
+            <input type="hidden" name="is_favorite" value="{{ 0 if state.is_favorite else 1 }}">
+            <input type="hidden" name="view" value="detail">
+            <input type="hidden" name="redirect_to" value="/videos/{{ video.id }}">
+            <button type="submit" class="{{ 'secondary' if state.is_favorite else '' }}">
+              {{ "取消收藏" if state.is_favorite else "收藏这条视频" }}
+            </button>
+          </form>
+
+          {% if state.is_favorite %}
+            <span class="favorite-pill">已收藏</span>
+          {% endif %}
+          <span class="state-pill {{ state.status }}">{{ state.status }}</span>
+        </div>
+
+        <form
+          class="status-form status-form--stack"
+          method="post"
+          action="/videos/{{ video.id }}/status"
+          hx-post="/videos/{{ video.id }}/status"
+          hx-trigger="change"
+          hx-target="#video-detail-content"
+          hx-swap="outerHTML"
+        >
+          <input type="hidden" name="view" value="detail">
+          <input type="hidden" name="redirect_to" value="/videos/{{ video.id }}">
+          <label>
+            <span>当前状态</span>
+            <select name="status">
+              <option value="new" {{ "selected" if state.status == "new" else "" }}>new</option>
+              <option value="reviewed" {{ "selected" if state.status == "reviewed" else "" }}>reviewed</option>
+              <option value="ignored" {{ "selected" if state.status == "ignored" else "" }}>ignored</option>
+              <option value="selected" {{ "selected" if state.status == "selected" else "" }}>selected</option>
+            </select>
+          </label>
+        </form>
+
+        <div class="note-shell note-shell--detail">
+          {% if editing %}
+            <form
+              class="note-form"
+              method="post"
+              action="/videos/{{ video.id }}/note"
+              hx-post="/videos/{{ video.id }}/note"
+              hx-target="#video-detail-content"
+              hx-swap="outerHTML"
+            >
+              <input type="hidden" name="view" value="detail">
+              <input type="hidden" name="redirect_to" value="/videos/{{ video.id }}">
+              <label>
+                <span>研究备注</span>
+                <textarea name="note" rows="7" placeholder="记录这条视频值得研究的原因、可以拆的结构、后续想跟的动作">{{ state.note }}</textarea>
+              </label>
+              <div class="actions">
+                <button type="submit">保存备注</button>
+                <button
+                  type="button"
+                  class="secondary"
+                  hx-get="/videos/{{ video.id }}/row?view=detail"
+                  hx-target="#video-detail-content"
+                  hx-swap="outerHTML"
+                >
+                  取消
+                </button>
+              </div>
+            </form>
+          {% else %}
+            <div class="note-summary">
+              <span>当前备注</span>
+              <p>{{ state.note if state.note else "还没有备注。你可以在这里记录为什么值得研究，或者后续准备怎么跟。" }}</p>
+              <button
+                type="button"
+                class="secondary"
+                hx-get="/videos/{{ video.id }}/note/edit?view=detail"
+                hx-target="#video-detail-content"
+                hx-swap="outerHTML"
+              >
+                编辑备注
+              </button>
+            </div>
+          {% endif %}
+        </div>
+      </div>
+    </aside>
+  </div>
+
+  <div class="research-bottom-grid">
+    <section class="surface">
+      <div class="section-head section-head--tight">
+        <div>
+          <p class="section-kicker">Sources</p>
+          <h2>来源线索</h2>
+        </div>
+      </div>
+
+      <div class="source-columns">
+        <div class="source-column">
+          <h3>来自哪些关键词</h3>
+          {% if keyword_sources %}
+            <div class="source-stack">
+              {% for source in keyword_sources %}
+                <article class="source-record source-record--keyword">
+                  <strong>{{ source.source_label or source.source_id }}</strong>
+                  <span>首次命中：{{ source.first_seen_at }}</span>
+                  <span>最近命中：{{ source.last_seen_at }}</span>
+                </article>
+              {% endfor %}
+            </div>
+          {% else %}
+            <p class="helper-text">这条视频目前没有关键词来源。</p>
+          {% endif %}
+        </div>
+
+        <div class="source-column">
+          <h3>来自哪些账号</h3>
+          {% if account_sources %}
+            <div class="source-stack">
+              {% for source in account_sources %}
+                <article class="source-record source-record--account">
+                  <strong>{{ source.source_label or source.source_id }}</strong>
+                  <span>首次命中：{{ source.first_seen_at }}</span>
+                  <span>最近命中：{{ source.last_seen_at }}</span>
+                </article>
+              {% endfor %}
+            </div>
+          {% else %}
+            <p class="helper-text">这条视频目前没有账号来源。</p>
+          {% endif %}
+        </div>
+      </div>
+    </section>
+
+    {% if video.raw_data %}
+      <section class="surface">
+        <div class="section-head section-head--tight">
+          <div>
+            <p class="section-kicker">Raw Data</p>
+            <h2>原始数据摘要</h2>
+          </div>
+        </div>
+        <pre class="debug-pre debug-pre--wide">{{ video.raw_data }}</pre>
+      </section>
+    {% endif %}
+  </div>
+</section>

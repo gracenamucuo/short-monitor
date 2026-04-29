@@ -1,0 +1,35 @@
+<section id="accounts-panel" class="accounts-workbench">
+  {% if message %}
+    <p class="notice">{{ message }}</p>
+  {% endif %}
+
+  <section class="surface toolbar-surface">
+    <div class="section-head section-head--tight">
+      <div>
+        <p class="section-kicker">Workspace</p>
+        <h2>账号监测工作区</h2>
+        <p>先看账号列表，再决定要不要新增、修改规则，或者直接进入详情页看这个账号最近抓到了什么。</p>
+      </div>
+      <div class="toolbar-actions">
+        <span class="resource-pill">共 {{ accounts|length }} 个账号</span>
+        <a
+          href="/accounts/new"
+          class="button-link secondary"
+          hx-get="/accounts/new"
+          hx-target="#accounts-panel"
+          hx-swap="outerHTML"
+        >
+          新增账号
+        </a>
+      </div>
+    </div>
+  </section>
+
+  <section class="surface editor-surface">
+    {% include "accounts/_form.html" %}
+  </section>
+
+  <section class="surface">
+    {% include "accounts/_table.html" %}
+  </section>
+</section>

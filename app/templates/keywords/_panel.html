@@ -1,0 +1,13 @@
+<section id="keywords-panel" class="keyword-layout">
+  <div class="form-panel">
+    {% include "keywords/_form.html" %}
+  </div>
+
+  <div class="list-panel">
+    {% if message %}
+      <p class="notice">{{ message }}</p>
+    {% endif %}
+
+    {% include "keywords/_table.html" %}
+  </div>
+</section>

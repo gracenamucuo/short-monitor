@@ -1,0 +1,163 @@
+{% set video = item.video %}
+{% set state = item.state %}
+{% set editing = editing_note if editing_note is defined else false %}
+
+<article class="video-card" id="video-item-{{ video.id }}">
+  <a class="thumbnail video-card-thumb" href="{{ video.shorts_url or video.url }}" target="_blank" rel="noreferrer">
+    {% if video.thumbnail_url %}
+      <img src="{{ video.thumbnail_url }}" alt="{{ video.title }}">
+    {% else %}
+      <span>No thumbnail</span>
+    {% endif %}
+  </a>
+
+  <div class="video-card-main">
+    <div class="video-card-head">
+      <div>
+        <div class="video-card-title-row">
+          <h3>
+            <a href="{{ video.shorts_url or video.url }}" target="_blank" rel="noreferrer">
+              {{ video.title }}
+            </a>
+          </h3>
+          <a href="/videos/{{ video.id }}" class="button-link secondary">查看详情</a>
+        </div>
+
+        <p class="video-meta">
+          <strong>{{ video.channel_title or "未知频道" }}</strong>
+          <span>发布时间：{{ video.published_at or "-" }}</span>
+          <span>时长：{{ video.duration_seconds | duration }}</span>
+          <span>{{ "Shorts" if video.is_short else "普通视频" }}</span>
+        </p>
+      </div>
+
+      <div class="score-badge">
+        <span>hot_score</span>
+        <strong>{{ "%.2f"|format(video.hot_score) }}</strong>
+      </div>
+    </div>
+
+    <dl class="metric-strip">
+      <div>
+        <dt>播放</dt>
+        <dd>{{ video.view_count | count }}</dd>
+      </div>
+      <div>
+        <dt>点赞</dt>
+        <dd>{{ video.like_count | count }}</dd>
+      </div>
+      <div>
+        <dt>评论</dt>
+        <dd>{{ video.comment_count | count }}</dd>
+      </div>
+      <div>
+        <dt>点赞率</dt>
+        <dd>{{ video.like_count | rate(video.view_count) }}</dd>
+      </div>
+      <div>
+        <dt>评论率</dt>
+        <dd>{{ video.comment_count | rate(video.view_count) }}</dd>
+      </div>
+      <div>
+        <dt>最近发现</dt>
+        <dd>{{ video.last_seen_at or "-" }}</dd>
+      </div>
+    </dl>
+
+    <div class="source-tags source-tags--dense" aria-label="Video sources">
+      {% for source in item.sources %}
+        <span class="source-tag {{ source.source_type }}">
+          {{ "关键词" if source.source_type == "keyword" else "账号" }} · {{ source.source_label or source.source_id }}
+        </span>
+      {% endfor %}
+    </div>
+
+    <div class="video-card-foot">
+      <div class="workspace-inline">
+        <form
+          method="post"
+          action="/videos/{{ video.id }}/favorite"
+          hx-post="/videos/{{ video.id }}/favorite"
+          hx-target="#video-item-{{ video.id }}"
+          hx-swap="outerHTML"
+        >
+          <input type="hidden" name="is_favorite" value="{{ 0 if state.is_favorite else 1 }}">
+          <button type="submit" class="{{ 'secondary' if state.is_favorite else '' }}">
+            {{ "取消收藏" if state.is_favorite else "收藏" }}
+          </button>
+        </form>
+
+        <form
+          class="status-form"
+          method="post"
+          action="/videos/{{ video.id }}/status"
+          hx-post="/videos/{{ video.id }}/status"
+          hx-trigger="change"
+          hx-target="#video-item-{{ video.id }}"
+          hx-swap="outerHTML"
+        >
+          <label>
+            <span>状态</span>
+            <select name="status">
+              <option value="new" {{ "selected" if state.status == "new" else "" }}>new</option>
+              <option value="reviewed" {{ "selected" if state.status == "reviewed" else "" }}>reviewed</option>
+              <option value="ignored" {{ "selected" if state.status == "ignored" else "" }}>ignored</option>
+              <option value="selected" {{ "selected" if state.status == "selected" else "" }}>selected</option>
+            </select>
+          </label>
+        </form>
+
+        {% if state.is_favorite %}
+          <span class="favorite-pill">已收藏</span>
+        {% endif %}
+        <span class="state-pill {{ state.status }}">{{ state.status }}</span>
+      </div>
+
+      <div class="note-shell">
+        {% if editing %}
+          <form
+            class="note-form note-form--inline"
+            method="post"
+            action="/videos/{{ video.id }}/note"
+            hx-post="/videos/{{ video.id }}/note"
+            hx-target="#video-item-{{ video.id }}"
+            hx-swap="outerHTML"
+          >
+            <label>
+              <span>研究备注</span>
+              <textarea name="note" rows="3" placeholder="记录为什么值得看、可以拆什么结构、后续想怎么跟">{{ state.note }}</textarea>
+            </label>
+            <div class="actions">
+              <button type="submit">保存备注</button>
+              <button
+                type="button"
+                class="secondary"
+                hx-get="/videos/{{ video.id }}/row"
+                hx-target="#video-item-{{ video.id }}"
+                hx-swap="outerHTML"
+              >
+                取消
+              </button>
+            </div>
+          </form>
+        {% else %}
+          <div class="note-summary note-summary--compact">
+            <div>
+              <span>备注摘要</span>
+              <p>{{ state.note if state.note else "还没有备注，适合先看一眼详情再决定怎么跟进。" }}</p>
+            </div>
+            <button
+              type="button"
+              class="secondary"
+              hx-get="/videos/{{ video.id }}/note/edit"
+              hx-target="#video-item-{{ video.id }}"
+              hx-swap="outerHTML"
+            >
+              编辑备注
+            </button>
+          </div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</article>
